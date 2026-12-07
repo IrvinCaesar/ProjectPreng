@@ -620,6 +620,81 @@
   }
   .score-row:last-child { border-bottom: none; font-weight: 800; color: var(--gold); padding-top: 8px; font-size: 14px; }
   .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* Scalable Level Picker Modal (ready for 10 to 1000+ levels) */
+  .modal.modal-wide { max-width: 640px; }
+  .picker-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .picker-jump {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .picker-jump input {
+    width: 72px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+    max-height: 340px;
+    overflow-y: auto;
+    padding: 4px 2px 10px;
+    margin-bottom: 10px;
+  }
+  .picker-card {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.14s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .picker-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .picker-card.active {
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.35), rgba(79, 70, 229, 0.35));
+    border-color: #7dd3fc;
+  }
+  .picker-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .picker-card-name {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .picker-pages {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
 </style>
 </head>
 <body>
@@ -636,6 +711,8 @@
   <div class="level-bar" id="levelBar"></div>
 
   <div class="header-actions">
+    <input type="file" id="levelFileInput" accept=".txt" style="display:none;" />
+    <button class="icon-btn" id="importLevelsBtn" title="Muat file levels.txt kustom dari komputer">📂 Muat .txt</button>
     <button class="icon-btn" id="soundBtn" title="Aktifkan/Matikan Efek Suara">🔊 Suara: ON</button>
     <button class="icon-btn" id="helpBtn">📘 Konsep CT</button>
   </div>
@@ -833,261 +910,230 @@
   </div>
 </div>
 
+<!-- LEVEL PICKER MODAL (SCALABLE FOR 10 TO 1000+ LEVELS) -->
+<div class="modal-backdrop" id="levelPickerModal">
+  <div class="modal modal-wide">
+    <h2 id="pickerTitle">🗺️ Pilih Level</h2>
+    <p class="modal-sub" id="pickerSub">Pilih level atau lompat langsung ke nomor level tertentu.</p>
+    <div class="picker-toolbar">
+      <div class="picker-pages" id="pickerPages"></div>
+      <div class="picker-jump">
+        <span>Lompat ke Lv:</span>
+        <input type="number" id="jumpLevelInput" min="1" value="1" />
+        <button class="icon-btn" id="jumpLevelBtn">Buka</button>
+      </div>
+    </div>
+    <div class="picker-grid" id="pickerGrid"></div>
+    <div class="modal-actions">
+      <button class="btn btn-reset" id="closePickerBtn">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script src="levels.js"></script>
 <script>
 /* ============================================================================
-   1. DATA LEVEL (6 LEVEL PROGRESIF TERVERIFIKASI)
+   1. TEXT-GRID LEVEL PARSER & LOADER (SUPPORTS 10 TO 1000+ LEVELS)
    Legend Peta: '#' = Tembok, '.' = Jalan, 'S' = Start, 'G' = Tujuan, '*' = Permata
-   Arah (dir): 0 = Timur (+x), 1 = Selatan (+y), 2 = Barat (-x), 3 = Utara (-y)
+   Arah (dir): E/0 = Timur (+x), S/1 = Selatan (+y), W/2 = Barat (-x), N/3 = Utara (-y)
    ============================================================================ */
-const LEVELS = [
-  {
-    id: 1,
-    name: "Langkah Pertama",
-    pillar: "Algorithmic Sequence",
-    desc: "Arahkan robot maju mengambil permata lalu belok kiri menuju portal tujuan.",
-    startDir: 0,
-    optimalBlocks: 6,
-    optimalSteps: 6,
-    map: [
-      "########",
-      "########",
-      "###G####",
-      "###.####",
-      "#S.*####",
-      "########",
-      "########"
-    ],
-    demoSolution: {
-      main: [
-        { type: "MOVE" },
-        { type: "MOVE" },
-        { type: "COLLECT" },
-        { type: "TURN_LEFT" },
-        { type: "MOVE" },
-        { type: "MOVE" }
-      ],
-      func: []
-    }
-  },
-  {
-    id: 2,
-    name: "Tangga Berulang",
-    pillar: "Pattern Recognition (Loop)",
-    desc: "Temukan pola anak tangga yang berulang 4 kali, kumpulkan semua permata, lalu capai tujuan!",
-    startDir: 0,
-    optimalBlocks: 7,
-    optimalSteps: 21,
-    map: [
-      "########",
-      "#####*G#",
-      "####*.##",
-      "###*.###",
-      "##*.####",
-      "#S.#####",
-      "########"
-    ],
-    demoSolution: {
-      main: [
-        {
-          type: "REPEAT",
-          count: 4,
-          body: [
-            { type: "MOVE" },
-            { type: "TURN_LEFT" },
-            { type: "MOVE" },
-            { type: "TURN_RIGHT" },
-            { type: "COLLECT" }
-          ]
-        },
-        { type: "MOVE" }
-      ],
-      func: []
-    }
-  },
-  {
-    id: 3,
-    name: "Lorong Spiral",
-    pillar: "Conditional (If-Else)",
-    desc: "Gunakan perulangan sampai tujuan dan percabangan 'Jika ada tembok di depan' agar robot menyusuri spiral otomatis hanya dengan 4 blok!",
-    startDir: 0,
-    optimalBlocks: 4,
-    optimalSteps: 25,
-    map: [
-      "########",
-      "#S.....#",
-      "######.#",
-      "#...G#.#",
-      "#.####.#",
-      "#.####.#",
-      "#......#",
-      "########"
-    ],
-    demoSolution: {
-      main: [
-        {
-          type: "REPEAT_UNTIL_GOAL",
-          body: [
-            {
-              type: "IF_ELSE",
-              condition: "WALL_AHEAD",
-              body: [{ type: "TURN_RIGHT" }],
-              elseBody: [{ type: "MOVE" }]
-            }
-          ]
-        }
-      ],
-      func: []
-    }
-  },
-  {
-    id: 4,
-    name: "Pemburu Permata Cerdas",
-    pillar: "Nested Logic (If-Else)",
-    desc: "Lintasan berbelok ke kanan dan kiri secara bergantian sambil mengambil 4 permata. Padukan sensor permata dan sensor arah aman!",
-    startDir: 3, // Utara
-    optimalBlocks: 8,
-    optimalSteps: 25,
-    map: [
-      "########",
-      "#..*.###",
-      "#.##.#G#",
-      "#.##.#.#",
-      "#.##*#.#",
-      "#*##..*#",
-      "#S######",
-      "########"
-    ],
-    demoSolution: {
-      main: [
-        {
-          type: "REPEAT_UNTIL_GOAL",
-          body: [
-            {
-              type: "IF",
-              condition: "ON_GEM",
-              body: [{ type: "COLLECT" }]
-            },
-            {
-              type: "IF_ELSE",
-              condition: "FRONT_CLEAR",
-              body: [{ type: "MOVE" }],
-              elseBody: [
-                {
-                  type: "IF_ELSE",
-                  condition: "RIGHT_CLEAR",
-                  body: [{ type: "TURN_RIGHT" }],
-                  elseBody: [{ type: "TURN_LEFT" }]
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      func: []
-    }
-  },
-  {
-    id: 5,
-    name: "Dekomposisi Fungsi F1",
-    pillar: "Decomposition & Abstraction",
-    desc: "Ada 3 lorong permata identik di sisi atas. Buat prosedur di Fungsi F1 lalu panggil berulang dari Program Utama agar kode sangat ringkas!",
-    startDir: 0,
-    optimalBlocks: 13,
-    optimalSteps: 33,
-    map: [
-      "#########",
-      "#########",
-      "##*#*#*##",
-      "##.#.#.##",
-      "#S.....G#",
-      "#########",
-      "#########"
-    ],
-    demoSolution: {
-      main: [
-        {
-          type: "REPEAT",
-          count: 3,
-          body: [{ type: "CALL_F1" }]
-        }
-      ],
-      func: [
-        { type: "MOVE" },
-        { type: "TURN_LEFT" },
-        { type: "REPEAT", count: 2, body: [{ type: "MOVE" }] },
-        { type: "COLLECT" },
-        { type: "REPEAT", count: 2, body: [{ type: "TURN_RIGHT" }] },
-        { type: "REPEAT", count: 2, body: [{ type: "MOVE" }] },
-        { type: "TURN_LEFT" },
-        { type: "MOVE" }
-      ]
-    }
-  },
-  {
-    id: 6,
-    name: "Tantangan Labirin Master",
-    pillar: "Full Computational Thinking",
-    desc: "Terapkan algoritma penelusur labirin (Right-Hand Rule) untuk mengumpulkan semua permata dan menemukan portal tujuan secara otomatis!",
-    startDir: 0,
-    optimalBlocks: 9,
-    optimalSteps: 29,
-    map: [
-      "#########",
-      "#S..#G..#",
-      "###.#.#.#",
-      "#*..#.#*#",
-      "#.###.#.#",
-      "#..*....#",
-      "#########"
-    ],
-    demoSolution: {
-      main: [
-        {
-          type: "REPEAT_UNTIL_GOAL",
-          body: [
-            {
-              type: "IF",
-              condition: "ON_GEM",
-              body: [{ type: "COLLECT" }]
-            },
-            {
-              type: "IF_ELSE",
-              condition: "RIGHT_CLEAR",
-              body: [
-                { type: "TURN_RIGHT" },
-                { type: "MOVE" }
-              ],
-              elseBody: [
-                {
-                  type: "IF_ELSE",
-                  condition: "FRONT_CLEAR",
-                  body: [{ type: "MOVE" }],
-                  elseBody: [{ type: "TURN_LEFT" }]
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      func: []
-    }
-  }
-];
+const DIR_MAP = {
+  "0": 0, E: 0, EAST: 0, TIMUR: 0,
+  "1": 1, S: 1, SOUTH: 1, SELATAN: 1,
+  "2": 2, W: 2, WEST: 2, BARAT: 2,
+  "3": 3, N: 3, NORTH: 3, UTARA: 3
+};
 
-// Normalize map property for each level
-LEVELS.forEach(lv => {
-  lv.grid = (lv.mapExact || lv.mapFix || lv.map).map(r => r.split(""));
-  lv.rows = lv.grid.length;
-  lv.cols = lv.grid[0].length;
-  lv.gems = [];
-  for (let y = 0; y < lv.rows; y++) {
-    for (let x = 0; x < lv.cols; x++) {
-      if (lv.grid[y][x] === "S") lv.start = { x, y };
-      if (lv.grid[y][x] === "G") lv.goal = { x, y };
-      if (lv.grid[y][x] === "*") lv.gems.push({ x, y });
+function parseProgramDSL(lines) {
+  let idx = 0;
+  function parseBlockList(minIndent) {
+    const out = [];
+    while (idx < lines.length) {
+      const raw = lines[idx];
+      if (!raw.trim() || raw.trim().startsWith("//")) {
+        idx++;
+        continue;
+      }
+      const indent = raw.match(/^ */)[0].length;
+      if (indent < minIndent) break;
+
+      const text = raw.trim();
+      if (text === "ELSE:") break;
+
+      idx++;
+      if (text.startsWith("REPEAT_UNTIL_GOAL")) {
+        out.push({ type: "REPEAT_UNTIL_GOAL", body: parseBlockList(indent + 1) });
+      } else if (text.startsWith("REPEAT ")) {
+        const count = parseInt(text.replace(/^REPEAT\s+/, "").replace(":", "").trim(), 10) || 1;
+        out.push({ type: "REPEAT", count, body: parseBlockList(indent + 1) });
+      } else if (text.startsWith("IF_ELSE ")) {
+        const condition = text.replace(/^IF_ELSE\s+/, "").replace(":", "").trim();
+        const body = parseBlockList(indent + 1);
+        let elseBody = [];
+        if (idx < lines.length) {
+          const nextRaw = lines[idx];
+          const nextIndent = nextRaw.match(/^ */)[0].length;
+          if (nextIndent === indent && nextRaw.trim() === "ELSE:") {
+            idx++;
+            elseBody = parseBlockList(indent + 1);
+          }
+        }
+        out.push({ type: "IF_ELSE", condition, body, elseBody });
+      } else if (text.startsWith("IF ")) {
+        const condition = text.replace(/^IF\s+/, "").replace(":", "").trim();
+        out.push({ type: "IF", condition, body: parseBlockList(indent + 1) });
+      } else if (["MOVE", "TURN_LEFT", "TURN_RIGHT", "COLLECT", "CALL_F1"].includes(text)) {
+        out.push({ type: text });
+      } else {
+        throw new Error(`Instruksi tidak dikenal: "${text}"`);
+      }
+    }
+    return out;
+  }
+  return parseBlockList(0);
+}
+
+function countDSLBlocks(list) {
+  let n = 0;
+  for (const b of list) {
+    n += 1;
+    if (b.body) n += countDSLBlocks(b.body);
+    if (b.elseBody) n += countDSLBlocks(b.elseBody);
+  }
+  return n;
+}
+
+function parseLevelsText(rawText) {
+  const lines = rawText.replace(/\r\n/g, "\n").split("\n");
+  const parsed = [];
+  let current = null;
+  let section = null;
+
+  const finalize = (lv) => {
+    if (!lv) return;
+    if (!lv.map || lv.map.length === 0) throw new Error(`Level ${lv.id} belum memiliki bagian map:.`);
+    const grid = lv.map.map(r => r.split(""));
+    const rows = grid.length;
+    const cols = grid[0].length;
+    let start = null, goal = null;
+    const gems = [];
+    for (let y = 0; y < rows; y++) {
+      if (grid[y].length !== cols) {
+        throw new Error(`Level ${lv.id} baris ${y + 1} panjangnya ${grid[y].length}, seharusnya ${cols}.`);
+      }
+      for (let x = 0; x < cols; x++) {
+        if (grid[y][x] === "S") start = { x, y };
+        if (grid[y][x] === "G") goal = { x, y };
+        if (grid[y][x] === "*") gems.push({ x, y });
+      }
+    }
+    if (!start) throw new Error(`Level ${lv.id} tidak memiliki posisi Start 'S'.`);
+    if (!goal) throw new Error(`Level ${lv.id} tidak memiliki portal Tujuan 'G'.`);
+
+    const demoMain = parseProgramDSL(lv._demoLines);
+    const demoFunc = parseProgramDSL(lv._funcLines);
+    const demoBlocks = countDSLBlocks(demoMain) + countDSLBlocks(demoFunc);
+
+    parsed.push({
+      id: lv.id,
+      name: lv.name || `Level ${lv.id}`,
+      pillar: lv.pillar || "Computational Thinking",
+      desc: lv.desc || "Arahkan robot mengumpulkan semua permata dan mencapai portal tujuan.",
+      startDir: lv.startDir ?? 0,
+      optimalBlocks: lv.optimalBlocks ?? (demoBlocks || 6),
+      optimalSteps: lv.optimalSteps ?? 10,
+      map: lv.map,
+      grid,
+      rows,
+      cols,
+      start,
+      goal,
+      gems,
+      demoSolution: { main: demoMain, func: demoFunc }
+    });
+  };
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    const headerMatch = trimmed.match(/^===\s*LEVEL\s+(\d+)\s*===$/i);
+    if (headerMatch) {
+      finalize(current);
+      current = { id: parseInt(headerMatch[1], 10), map: [], _demoLines: [], _funcLines: [] };
+      section = null;
+      continue;
+    }
+    if (!current) continue;
+    if (!trimmed) {
+      if (section === "map" && current.map.length > 0) section = null;
+      continue;
+    }
+    if (trimmed.startsWith("//") && section !== "map") continue;
+
+    if (trimmed === "map:") { section = "map"; continue; }
+    if (trimmed === "demo:") { section = "demo"; continue; }
+    if (trimmed === "func:") { section = "func"; continue; }
+
+    if (section === "map") {
+      if (/^[#.SG*]+$/.test(trimmed)) {
+        current.map.push(trimmed);
+        continue;
+      } else {
+        section = null;
+      }
+    }
+    if (section === "demo") {
+      if (/^(name|pillar|desc|dir|optimalBlocks|optimalSteps):/i.test(trimmed)) section = null;
+      else { current._demoLines.push(rawLine); continue; }
+    }
+    if (section === "func") {
+      if (/^(name|pillar|desc|dir|optimalBlocks|optimalSteps):/i.test(trimmed)) section = null;
+      else { current._funcLines.push(rawLine); continue; }
+    }
+
+    const kv = trimmed.match(/^([a-zA-Z]+)\s*:\s*(.*)$/);
+    if (kv) {
+      const key = kv[1].toLowerCase();
+      const val = kv[2].trim();
+      if (key === "name") current.name = val;
+      else if (key === "pillar") current.pillar = val;
+      else if (key === "desc") current.desc = val;
+      else if (key === "dir") {
+        const d = DIR_MAP[val.toUpperCase()];
+        if (d === undefined) throw new Error(`Level ${current.id}: dir tidak valid "${val}"`);
+        current.startDir = d;
+      }
+      else if (key === "optimalblocks") current.optimalBlocks = parseInt(val, 10);
+      else if (key === "optimalsteps") current.optimalSteps = parseInt(val, 10);
     }
   }
-});
+  finalize(current);
+  return parsed;
+}
+
+const FALLBACK_LEVEL_TXT = `=== LEVEL 1 ===
+name: Langkah Pertama (Fallback)
+pillar: Algorithmic Sequence
+desc: Pastikan file levels.js berada di folder yang sama, atau klik 'Muat .txt' untuk membuka levels.txt.
+dir: E
+optimalBlocks: 6
+optimalSteps: 6
+map:
+########
+########
+###G####
+###.####
+#S.*####
+########
+########
+demo:
+MOVE
+MOVE
+COLLECT
+TURN_LEFT
+MOVE
+MOVE`;
+
+let LEVELS = parseLevelsText(window.CODEBOT_LEVELS_TXT || FALLBACK_LEVEL_TXT);
 
 /* ============================================================================
    2. AUDIO SYNTHESIZER (WEB AUDIO API — ZERO EXTERNAL ASSETS)
@@ -1535,7 +1581,7 @@ const vm = {
   frames: [],
   activeBlockId: null,
   steps: 0,
-  maxSteps: 300,
+  maxSteps: 600,
   robot: { x: 0, y: 0, dir: 0, drawX: 0, drawY: 0, drawAngle: 0 },
   collected: new Set(),
   trail: [],
@@ -1550,6 +1596,7 @@ function resetSimulation(clearLog = true) {
   vm.frames = [];
   vm.activeBlockId = null;
   vm.steps = 0;
+  vm.maxSteps = Math.max(600, (lv.optimalSteps || 50) * 4);
   vm.finished = false;
   vm.collected = new Set();
   vm.robot = {
@@ -1870,7 +1917,7 @@ const ctx = canvas.getContext("2d");
 
 function renderCanvas(time) {
   const lv = getLevel();
-  const tile = Math.min(Math.floor(396 / lv.cols), Math.floor(308 / lv.rows));
+  const tile = Math.max(16, Math.min(Math.floor(408 / lv.cols), Math.floor(336 / lv.rows)));
   const w = tile * lv.cols;
   const h = tile * lv.rows;
   if (canvas.width !== w || canvas.height !== h) {
@@ -2030,28 +2077,138 @@ function renderCanvas(time) {
 }
 
 /* ============================================================================
-   8. LEVEL LOADING & UI EVENT WIRING
+   8. LEVEL LOADING, SCALABLE LEVEL PICKER & UI EVENT WIRING
    ============================================================================ */
+let pickerPage = 0;
+const PICKER_PAGE_SIZE = 100;
+const WORLD_NAMES = [
+  "W1: Algoritma Dasar",
+  "W2: Pola & Loop",
+  "W3: Lorong Spiral",
+  "W4: Ngarai Logika",
+  "W5: Fungsi F1 Lorong",
+  "W6: Simetri Rotasi F1",
+  "W7: Labirin Kanan",
+  "W8: Labirin Kiri",
+  "W9: Pola Majemuk F1",
+  "W10: Grandmaster CT"
+];
+
+function getTotalEarnedStars() {
+  let total = 0;
+  for (const lv of LEVELS) total += (savedStars[lv.id] || 0);
+  return total;
+}
+
 function renderLevelBar() {
   const bar = document.getElementById("levelBar");
   bar.innerHTML = "";
-  LEVELS.forEach((lv, idx) => {
-    const btn = document.createElement("button");
-    btn.className = "lvl-btn" + (idx === currentLevelIdx ? " active" : "");
+
+  const lv = getLevel();
+  const prevBtn = document.createElement("button");
+  prevBtn.className = "lvl-btn";
+  prevBtn.textContent = "◀";
+  prevBtn.title = "Level sebelumnya";
+  prevBtn.disabled = currentLevelIdx === 0;
+  prevBtn.style.opacity = currentLevelIdx === 0 ? "0.45" : "1";
+  prevBtn.onclick = () => { if (currentLevelIdx > 0) loadLevel(currentLevelIdx - 1); };
+
+  const curStars = savedStars[lv.id] || 0;
+  const pickerBtn = document.createElement("button");
+  pickerBtn.className = "lvl-btn active";
+  pickerBtn.innerHTML = `<span>🗺️ Lv ${lv.id} / ${LEVELS.length}</span>${curStars ? `<span class="lvl-stars">${"★".repeat(curStars)}</span>` : ""}<span>▾</span>`;
+  pickerBtn.title = "Buka daftar semua level";
+  pickerBtn.onclick = () => openLevelPicker();
+
+  const nextBtn = document.createElement("button");
+  nextBtn.className = "lvl-btn";
+  nextBtn.textContent = "▶";
+  nextBtn.title = "Level berikutnya";
+  nextBtn.disabled = currentLevelIdx >= LEVELS.length - 1;
+  nextBtn.style.opacity = currentLevelIdx >= LEVELS.length - 1 ? "0.45" : "1";
+  nextBtn.onclick = () => { if (currentLevelIdx < LEVELS.length - 1) loadLevel(currentLevelIdx + 1); };
+
+  const progressPill = document.createElement("span");
+  progressPill.className = "lvl-btn";
+  progressPill.style.cursor = "default";
+  progressPill.innerHTML = `<span class="lvl-stars">★</span><span>${getTotalEarnedStars()} / ${LEVELS.length * 3}</span>`;
+  progressPill.title = "Total bintang terkumpul";
+
+  bar.append(prevBtn, pickerBtn, nextBtn, progressPill);
+}
+
+function openLevelPicker() {
+  pickerPage = Math.floor(currentLevelIdx / PICKER_PAGE_SIZE);
+  renderLevelPickerModal();
+  document.getElementById("levelPickerModal").classList.add("open");
+}
+
+function renderLevelPickerModal() {
+  const totalPages = Math.max(1, Math.ceil(LEVELS.length / PICKER_PAGE_SIZE));
+  pickerPage = Math.max(0, Math.min(totalPages - 1, pickerPage));
+
+  const worldLabel = WORLD_NAMES[pickerPage] || `Bagian ${pickerPage + 1}`;
+  document.getElementById("pickerTitle").textContent = `🗺️ Pilih Level (${LEVELS.length} Level Tersedia)`;
+  document.getElementById("pickerSub").textContent = `${worldLabel} — Total bintang: ★ ${getTotalEarnedStars()} / ${LEVELS.length * 3}`;
+
+  const jumpInp = document.getElementById("jumpLevelInput");
+  jumpInp.max = LEVELS.length;
+  jumpInp.value = getLevel().id;
+
+  const pagesEl = document.getElementById("pickerPages");
+  pagesEl.innerHTML = "";
+  if (totalPages > 1) {
+    for (let p = 0; p < totalPages; p++) {
+      const startNum = p * PICKER_PAGE_SIZE + 1;
+      const endNum = Math.min(LEVELS.length, (p + 1) * PICKER_PAGE_SIZE);
+      const btn = document.createElement("button");
+      btn.className = "lvl-btn" + (p === pickerPage ? " active" : "");
+      btn.textContent = `W${p + 1} (${startNum}–${endNum})`;
+      btn.title = WORLD_NAMES[p] || `Level ${startNum}–${endNum}`;
+      btn.onclick = () => { pickerPage = p; renderLevelPickerModal(); };
+      pagesEl.appendChild(btn);
+    }
+  }
+
+  const gridEl = document.getElementById("pickerGrid");
+  gridEl.innerHTML = "";
+  const startIdx = pickerPage * PICKER_PAGE_SIZE;
+  const endIdx = Math.min(LEVELS.length, startIdx + PICKER_PAGE_SIZE);
+  for (let i = startIdx; i < endIdx; i++) {
+    const lv = LEVELS[i];
     const st = savedStars[lv.id] || 0;
-    btn.innerHTML = `<span>Lv ${lv.id}</span>${st ? `<span class="lvl-stars">${"★".repeat(st)}</span>` : ""}`;
-    btn.title = `${lv.name} (${lv.pillar})`;
-    btn.onclick = () => loadLevel(idx);
-    bar.appendChild(btn);
-  });
+    const card = document.createElement("button");
+    card.className = "picker-card" + (i === currentLevelIdx ? " active" : "");
+    card.innerHTML = `
+      <div class="picker-card-top">
+        <span>Lv ${lv.id}</span>
+        <span class="lvl-stars">${st ? "★".repeat(st) + "☆".repeat(3 - st) : "☆☆☆"}</span>
+      </div>
+      <div class="picker-card-name" title="${lv.name}">${lv.name}</div>
+    `;
+    card.onclick = () => {
+      document.getElementById("levelPickerModal").classList.remove("open");
+      loadLevel(i);
+    };
+    gridEl.appendChild(card);
+  }
+}
+
+function loadLevelsFromText(rawText, sourceLabel = "levels.txt") {
+  const parsed = parseLevelsText(rawText);
+  if (!parsed.length) throw new Error("Tidak ada blok === LEVEL N === yang ditemukan di file teks.");
+  LEVELS = parsed;
+  loadLevel(0);
+  logConsole(`[PAKET LEVEL] Berhasil memuat ${LEVELS.length} level dari ${sourceLabel}.`, "ok");
 }
 
 function loadLevel(idx, keepCode = false) {
-  currentLevelIdx = idx;
+  currentLevelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
   const lv = getLevel();
   document.getElementById("missionTitle").textContent = `Level ${lv.id}: ${lv.name}`;
   document.getElementById("missionPillar").textContent = lv.pillar;
   document.getElementById("missionDesc").textContent = lv.desc;
+  document.getElementById("loadOptimalBtn").disabled = !lv.demoSolution || lv.demoSolution.main.length === 0;
   if (!keepCode) {
     program = { main: [], func: [] };
     activeTarget = { root: "main", parentId: null, branch: null };
@@ -2146,6 +2303,10 @@ function initEvents() {
   // Demo optimal solution button
   document.getElementById("loadOptimalBtn").onclick = () => {
     const lv = getLevel();
+    if (!lv.demoSolution || lv.demoSolution.main.length === 0) {
+      logConsole(`[INFO] Level ${lv.id} belum memiliki demo solusi.`, "info");
+      return;
+    }
     program = {
       main: lv.demoSolution.main.map(b => createBlock(b.type, b)),
       func: lv.demoSolution.func.map(b => createBlock(b.type, b))
@@ -2155,6 +2316,41 @@ function initEvents() {
     renderWorkspace();
     logConsole(`[DEMO] Solusi optimal Level ${lv.id} dimuat (${lv.optimalBlocks} blok). Klik 'Jalankan' atau 'Langkah' untuk menguji.`, "info");
     sfxClick();
+  };
+
+  // Import custom .txt level pack
+  const fileInput = document.getElementById("levelFileInput");
+  document.getElementById("importLevelsBtn").onclick = () => fileInput.click();
+  fileInput.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        loadLevelsFromText(reader.result, file.name);
+        sfxWin();
+      } catch (err) {
+        logConsole(`[ERROR PARSER] ${err.message}`, "err");
+        sfxError();
+      }
+      fileInput.value = "";
+    };
+    reader.readAsText(file, "utf-8");
+  };
+
+  // Level Picker Modal
+  document.getElementById("closePickerBtn").onclick = () => document.getElementById("levelPickerModal").classList.remove("open");
+  const jumpToEnteredLevel = () => {
+    const num = parseInt(document.getElementById("jumpLevelInput").value, 10);
+    if (!Number.isFinite(num)) return;
+    const byId = LEVELS.findIndex(lv => lv.id === num);
+    const targetIdx = byId !== -1 ? byId : Math.max(0, Math.min(LEVELS.length - 1, num - 1));
+    document.getElementById("levelPickerModal").classList.remove("open");
+    loadLevel(targetIdx);
+  };
+  document.getElementById("jumpLevelBtn").onclick = jumpToEnteredLevel;
+  document.getElementById("jumpLevelInput").onkeydown = (e) => {
+    if (e.key === "Enter") jumpToEnteredLevel();
   };
 
   // Sound & Help
@@ -2176,6 +2372,14 @@ function initEvents() {
 initEvents();
 loadLevel(0);
 requestAnimationFrame(renderCanvas);
+
+// If opened over HTTP/HTTPS, auto-fetch the latest levels.txt directly
+if (location.protocol === "http:" || location.protocol === "https:") {
+  fetch("levels.txt", { cache: "no-store" })
+    .then(r => (r.ok ? r.text() : null))
+    .then(txt => { if (txt) loadLevelsFromText(txt, "levels.txt (live)"); })
+    .catch(() => {});
+}
 </script>
 </body>
 </html>
