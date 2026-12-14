@@ -32072,3 +32072,496 @@ REPEAT_UNTIL_GOAL:
       MOVE
     ELSE:
       TURN_LEFT
+
+=== LEVEL 1001 ===
+name: Gerbang Teleporter Pertama
+pillar: Teleporter & Sequence
+desc: Injak portal biru (1) untuk berteleportasi menembus tembok, lalu ambil permata dan masuk ke tujuan!
+dir: E
+optimalBlocks: 5
+optimalSteps: 5
+map:
+#########
+#S.1#1*G#
+#########
+demo:
+MOVE
+MOVE
+MOVE
+COLLECT
+MOVE
+
+=== LEVEL 1002 ===
+name: Lompatan Duri Laser
+pillar: Action & Jump
+desc: Gunakan blok 'Lompat 2 Petak' untuk melompati jebakan duri laser (^) dan kumpulkan semua permata!
+dir: E
+optimalBlocks: 7
+optimalSteps: 7
+map:
+###########
+#S.^.*.^.G#
+###########
+demo:
+MOVE
+JUMP
+MOVE
+COLLECT
+MOVE
+JUMP
+MOVE
+
+=== LEVEL 1003 ===
+name: Sensor Bahaya Otomatis
+pillar: Conditional (Hazard Sensor)
+desc: Koridor panjang penuh duri laser (^) dan permata! Gunakan sensor 'ada bahaya di depan' agar robot otomatis melompat.
+dir: E
+optimalBlocks: 6
+optimalSteps: 10
+map:
+#############
+#S.^*.^*^.*G#
+#############
+demo:
+REPEAT_UNTIL_GOAL:
+  IF ON_GEM:
+    COLLECT
+  IF_ELSE HAZARD_AHEAD:
+    JUMP
+  ELSE:
+    MOVE
+
+=== LEVEL 1004 ===
+name: Kunci & Pintu Terkunci
+pillar: State & Interaction
+desc: Ambil Kunci (K) menggunakan blok Ambil Item, lalu hadap Pintu Terkunci (D) dan gunakan 'Tekan / Aksi' untuk membukanya!
+dir: E
+optimalBlocks: 9
+optimalSteps: 9
+map:
+#########
+#S.K.D*G#
+#########
+demo:
+MOVE
+MOVE
+COLLECT
+MOVE
+INTERACT
+MOVE
+MOVE
+COLLECT
+MOVE
+
+=== LEVEL 1005 ===
+name: Saklar Jembatan Laser
+pillar: State & Turn Around
+desc: Injak Saklar (B) dan tekan 'Aksi' untuk membuka Gerbang Laser (=), lalu gunakan 'Balik Arah 180°' menuju tujuan!
+dir: E
+optimalBlocks: 8
+optimalSteps: 12
+map:
+#########
+#G*=S..B#
+#########
+demo:
+REPEAT 3:
+  MOVE
+INTERACT
+TURN_AROUND
+REPEAT 5:
+  MOVE
+COLLECT
+MOVE
+
+=== LEVEL 1006 ===
+name: Meluncur di Lantai Es
+pillar: Physics & Ice Slide
+desc: Di atas Lantai Es (I), robot otomatis meluncur sampai keluar dari es atau berhenti di depan tembok! Manfaatkan luncuran untuk menghemat langkah.
+dir: E
+optimalBlocks: 9
+optimalSteps: 9
+map:
+#########
+#SIIIII.#
+#######*#
+#G*IIII.#
+#########
+demo:
+MOVE
+TURN_RIGHT
+MOVE
+COLLECT
+MOVE
+TURN_RIGHT
+MOVE
+COLLECT
+MOVE
+
+=== LEVEL 1007 ===
+name: Portal Kembar (A & B)
+pillar: Teleporter Chaining
+desc: Hubungkan dua pasang portal teleporter (1↔1 dan 2↔2) untuk menjelajahi pulau terpisah dan mengumpulkan semua permata!
+dir: E
+optimalBlocks: 10
+optimalSteps: 10
+map:
+###########
+#S*1#1*2#2#
+#########*#
+#########G#
+###########
+demo:
+MOVE
+COLLECT
+MOVE
+MOVE
+COLLECT
+MOVE
+TURN_RIGHT
+MOVE
+COLLECT
+MOVE
+
+=== LEVEL 1008 ===
+name: Mundur Taktis (Move Back)
+pillar: Action Optimization
+desc: Ambil permata dan tekan saklar di lorong sempit, lalu gunakan 'Mundur 1 Langkah' tanpa perlu memutar balik!
+dir: E
+optimalBlocks: 12
+optimalSteps: 14
+map:
+#########
+###*#####
+###B#####
+#S..=..G#
+#########
+demo:
+MOVE
+MOVE
+TURN_LEFT
+MOVE
+INTERACT
+MOVE
+COLLECT
+MOVE_BACK
+MOVE_BACK
+TURN_RIGHT
+REPEAT 4:
+  MOVE
+
+=== LEVEL 1009 ===
+name: Loop Selama Aman (While)
+pillar: While Loop Mastery
+desc: Gunakan blok baru 'Selama [jalan depan aman] lakukan: Maju' untuk melesat di setiap sisi lintasan spiral tanpa menghitung langkah!
+dir: E
+optimalBlocks: 6
+optimalSteps: 30
+map:
+#########
+#S.....*#
+#######.#
+#*...G#.#
+#.#####.#
+#*.....*#
+#########
+demo:
+REPEAT_UNTIL_GOAL:
+  WHILE FRONT_CLEAR:
+    MOVE
+    IF ON_GEM:
+      COLLECT
+  TURN_RIGHT
+
+=== LEVEL 1010 ===
+name: Logika Negasi (Jika Tidak)
+pillar: Boolean Negation (If Not)
+desc: Gunakan blok 'Jika TIDAK ada tembok di depan' dipadu sensor duri laser untuk menaklukkan koridor berbahaya!
+dir: E
+optimalBlocks: 10
+optimalSteps: 11
+map:
+###########
+#S*.^.*.^.#
+#########.#
+#########G#
+###########
+demo:
+REPEAT_UNTIL_GOAL:
+  IF ON_GEM:
+    COLLECT
+  IF HAZARD_AHEAD:
+    JUMP
+  IF_NOT WALL_AHEAD:
+    IF_NOT HAZARD_AHEAD:
+      MOVE
+  IF WALL_AHEAD:
+    TURN_RIGHT
+
+=== LEVEL 1011 ===
+name: Dua Fungsi: F1 & F2
+pillar: Multi-Function Abstraction
+desc: Pisahkan dua sub-tugas ke dalam Fungsi F1 (lompati duri & ambil permata) dan Fungsi F2 (ambil permata di ceruk samping)!
+dir: E
+optimalBlocks: 12
+optimalSteps: 15
+map:
+############
+#####*###*##
+#S^.^.^.^.G#
+############
+demo:
+CALL_F1
+CALL_F2
+CALL_F1
+CALL_F2
+MOVE
+func:
+JUMP
+JUMP
+func2:
+TURN_LEFT
+MOVE
+COLLECT
+MOVE_BACK
+TURN_RIGHT
+
+=== LEVEL 1012 ===
+name: Labirin Portal & Duri
+pillar: Adaptive Traversal
+desc: Kombinasikan teleporter dan duri laser! Satu loop adaptif dengan sensor bahaya dan kanan/depan aman bisa menyelesaikan semua ruang.
+dir: E
+optimalBlocks: 8
+optimalSteps: 16
+map:
+###########
+#S.^.*1#1.#
+#########^#
+###G*.^.*.#
+###########
+demo:
+REPEAT_UNTIL_GOAL:
+  IF ON_GEM:
+    COLLECT
+  IF_ELSE HAZARD_AHEAD:
+    JUMP
+  ELSE:
+    IF_ELSE FRONT_CLEAR:
+      MOVE
+    ELSE:
+      TURN_RIGHT
+
+=== LEVEL 1013 ===
+name: Benteng Dua Kunci
+pillar: Keys & Doors Automation
+desc: Ada 2 Kunci (K) dan 2 Pintu Terkunci (D). Gunakan sensor ON_KEY, DOOR_AHEAD, dan ON_GEM agar robot membuka semua pintu otomatis!
+dir: E
+optimalBlocks: 8
+optimalSteps: 15
+map:
+#############
+#S.K.D*.K.DG#
+#############
+demo:
+REPEAT_UNTIL_GOAL:
+  IF ON_GEM:
+    COLLECT
+  IF ON_KEY:
+    COLLECT
+  IF DOOR_AHEAD:
+    INTERACT
+  MOVE
+
+=== LEVEL 1014 ===
+name: Ruang Kendali Portal
+pillar: Teleporter & Switch
+desc: Masuk portal (1) menuju ruang saklar rahasia, aktifkan Saklar (B) untuk membuka gerbang laser (=), lalu kembali lewat portal (2)!
+dir: E
+optimalBlocks: 15
+optimalSteps: 16
+map:
+###########
+#S.1#=..*G#
+#####2#####
+##2.B.1####
+###########
+demo:
+MOVE
+MOVE
+TURN_AROUND
+MOVE
+MOVE
+INTERACT
+MOVE
+MOVE
+TURN_RIGHT
+MOVE
+TURN_RIGHT
+REPEAT 3:
+  MOVE
+COLLECT
+MOVE
+
+=== LEVEL 1015 ===
+name: Istana Es Berduri
+pillar: Ice & Jump Precision
+desc: Hati-hati! Jangan meluncur langsung ke duri laser (^). Gunakan lompatan tepat waktu dan belokan strategis di lantai es!
+dir: E
+optimalBlocks: 7
+optimalSteps: 7
+map:
+###########
+#SII.*^*.G#
+###########
+demo:
+MOVE
+MOVE
+COLLECT
+JUMP
+COLLECT
+MOVE
+MOVE
+
+=== LEVEL 1016 ===
+name: Algoritma Sensor Komplet
+pillar: Master Sensor Logic
+desc: Satu program adaptif menangani Permata (*), Kunci (K), Saklar (B), Pintu (D), dan Duri Laser (^) di sepanjang lintasan berliku!
+dir: E
+optimalBlocks: 14
+optimalSteps: 39
+map:
+###########
+#S.K.D.^.*#
+#########.#
+#G*=..^..B#
+###########
+demo:
+REPEAT_UNTIL_GOAL:
+  IF ON_GEM:
+    COLLECT
+  IF ON_KEY:
+    COLLECT
+  IF ON_SWITCH:
+    INTERACT
+  IF DOOR_AHEAD:
+    INTERACT
+  IF_ELSE HAZARD_AHEAD:
+    JUMP
+  ELSE:
+    IF_ELSE FRONT_CLEAR:
+      MOVE
+    ELSE:
+      TURN_RIGHT
+
+=== LEVEL 1017 ===
+name: Jembatan Ganda F1 & F2
+pillar: Decomposition F1 + F2
+desc: Gunakan F1 untuk melewati lintasan duri & portal, lalu F2 untuk menekan saklar dan mengambil permata!
+dir: E
+optimalBlocks: 14
+optimalSteps: 13
+map:
+############
+#S^1#1B=.*G#
+######*#####
+############
+demo:
+CALL_F1
+CALL_F2
+REPEAT 3:
+  MOVE
+COLLECT
+MOVE
+func:
+JUMP
+MOVE
+func2:
+INTERACT
+TURN_RIGHT
+MOVE
+COLLECT
+MOVE_BACK
+TURN_LEFT
+
+=== LEVEL 1018 ===
+name: Seluncuran Portal Beku
+pillar: Ice + Teleporter Combo
+desc: Luncuran es (I) bisa langsung membawa robot masuk ke portal teleporter (1 & 2)! Rancang urutan belokan paling efisien.
+dir: E
+optimalBlocks: 9
+optimalSteps: 9
+map:
+###########
+#SIIII1#*G#
+########2##
+#1*III2####
+###########
+demo:
+MOVE
+MOVE
+COLLECT
+MOVE
+TURN_LEFT
+MOVE
+COLLECT
+TURN_RIGHT
+MOVE
+
+=== LEVEL 1019 ===
+name: Misi Brankas Portal
+pillar: Multi-Obstacle Strategy
+desc: Ambil kunci lewat teleporter, aktifkan saklar jembatan laser, lompati jebakan duri, dan buka brankas pintu tujuan!
+dir: E
+optimalBlocks: 16
+optimalSteps: 18
+map:
+############
+#S.1#1K^B2##
+############
+#2=*.D..*G##
+############
+demo:
+MOVE
+MOVE
+MOVE
+COLLECT
+JUMP
+INTERACT
+MOVE
+MOVE
+MOVE
+COLLECT
+MOVE
+INTERACT
+REPEAT 4:
+  MOVE
+COLLECT
+MOVE
+
+=== LEVEL 1020 ===
+name: Grandmaster CodeBot Citadel
+pillar: Ultimate CT Boss
+desc: Tantangan puncak! Gabungkan Teleporter (1 & 2), Lantai Es (I), Duri Laser (^), Kunci (K), Pintu (D), Saklar (B), dan Gerbang (=)!
+dir: E
+optimalBlocks: 12
+optimalSteps: 18
+map:
+#############
+#SII1#1*K^B2#
+#############
+###2=.^.*D*G#
+#############
+demo:
+REPEAT_UNTIL_GOAL:
+  IF ON_GEM:
+    COLLECT
+  IF ON_KEY:
+    COLLECT
+  IF ON_SWITCH:
+    INTERACT
+  IF DOOR_AHEAD:
+    INTERACT
+  IF_ELSE HAZARD_AHEAD:
+    JUMP
+  ELSE:
+    MOVE
