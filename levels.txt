@@ -24,8 +24,8 @@ map:
 ########
 ########
 ###G####
-###*####
-#S**####
+###.####
+#S.*####
 ########
 ########
 demo:
@@ -32556,6 +32556,159 @@ REPEAT_UNTIL_GOAL:
   IF ON_GEM:
     COLLECT
   IF ON_KEY:
+    COLLECT
+  IF ON_SWITCH:
+    INTERACT
+  IF DOOR_AHEAD:
+    INTERACT
+  IF_ELSE HAZARD_AHEAD:
+    JUMP
+  ELSE:
+    MOVE
+
+=== LEVEL 1021 ===
+name: Tutorial Lengkap: Semua Objek
+pillar: Tutorial Semua Objek
+desc: Level tutorial yang menampilkan SEMUA objek arena: Permata (*), Duri Laser (^), Baterai (E), Kunci (K), Pintu (D), Portal A (1), Charger (C), Saklar (B), Gerbang (=), Lantai Es (I), Portal B (2), Laser Berkala (L), Konveyor (>), dan Tujuan (G).
+dir: E
+energy: 13
+optimalBlocks: 14
+optimalSteps: 27
+map:
+#############
+#S.*^E.K.D.1#
+#############
+#1CB.=.III.2#
+#############
+#2.L.>>.*G###
+#############
+demo:
+REPEAT_UNTIL_GOAL:
+  IF ON_GEM:
+    COLLECT
+  IF ON_KEY:
+    COLLECT
+  IF ON_BATTERY:
+    COLLECT
+  IF ON_SWITCH:
+    INTERACT
+  IF DOOR_AHEAD:
+    INTERACT
+  IF_ELSE HAZARD_AHEAD:
+    JUMP
+  ELSE:
+    MOVE
+
+=== LEVEL 1022 ===
+name: Laser Berkala (Timed Laser)
+pillar: Timing & Wait Logic
+desc: Laser Berkala (L) bergantian NYALA (bahaya) dan MATI (aman) setiap langkah! Gunakan Tunggu 1 (WAIT) saat laser menyala, lalu maju saat mati.
+dir: E
+optimalBlocks: 6
+optimalSteps: 11
+map:
+###########
+#S.L*L.L*G#
+###########
+demo:
+REPEAT_UNTIL_GOAL:
+  IF ON_GEM:
+    COLLECT
+  IF_ELSE FRONT_CLEAR:
+    MOVE
+  ELSE:
+    WAIT
+
+=== LEVEL 1023 ===
+name: Sabuk Konveyor 4 Arah
+pillar: Conveyor Routing
+desc: Sabuk Konveyor (>, v, <, A) mendorong robot otomatis mengikuti arah panah! Manfaatkan jalur 1-arah untuk mengumpulkan permata dan meluncur ke tujuan.
+dir: E
+optimalBlocks: 6
+optimalSteps: 6
+map:
+###########
+#S>>*v##G##
+#####v##A##
+##*<<<##A##
+##>>>>>>A##
+###########
+demo:
+MOVE
+COLLECT
+MOVE
+COLLECT
+TURN_RIGHT
+MOVE
+
+=== LEVEL 1024 ===
+name: Misi Hemat Baterai
+pillar: Energy Management
+desc: Setiap langkah menguras 1 energi baterai! Ambil Baterai (E) dengan Ambil Item (+5 energi) dan injak Stasiun Charger (C) untuk isi penuh 100%.
+dir: E
+energy: 5
+optimalBlocks: 6
+optimalSteps: 13
+map:
+#############
+#S..E*..C.*G#
+#############
+demo:
+REPEAT_UNTIL_GOAL:
+  IF ON_GEM:
+    COLLECT
+  IF ON_BATTERY:
+    COLLECT
+  MOVE
+
+=== LEVEL 1025 ===
+name: Pabrik Konveyor & Laser
+pillar: Timed + Conveyor + Energy
+desc: Gabungkan strategi menunggu Laser Berkala (L), mengisi Baterai (E) & Charger (C), serta menumpang Sabuk Konveyor (>, v, <)!
+dir: E
+energy: 8
+optimalBlocks: 10
+optimalSteps: 17
+map:
+#############
+#S.L.E>>*.###
+#########v###
+###G*L.C.<###
+#############
+demo:
+REPEAT_UNTIL_GOAL:
+  IF ON_GEM:
+    COLLECT
+  IF ON_BATTERY:
+    COLLECT
+  IF WALL_AHEAD:
+    TURN_RIGHT
+  IF_ELSE FRONT_CLEAR:
+    MOVE
+  ELSE:
+    WAIT
+
+=== LEVEL 1026 ===
+name: Benteng Energi Grandmaster
+pillar: Ultimate All-Mechanics
+desc: Ujian akhir seluruh fitur CodeBot Quest! Kelola energi baterai, lewati laser berkala & duri, naiki konveyor & es, aktifkan saklar, dan buka pintu brankas!
+dir: E
+energy: 9
+optimalBlocks: 14
+optimalSteps: 18
+map:
+#############
+#SIIE1#1KB^2#
+#############
+#2C=L.>>*D*G#
+#############
+demo:
+REPEAT_UNTIL_GOAL:
+  IF ON_GEM:
+    COLLECT
+  IF ON_KEY:
+    COLLECT
+  IF ON_BATTERY:
     COLLECT
   IF ON_SWITCH:
     INTERACT
